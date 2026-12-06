@@ -1,0 +1,99 @@
+const DEFAULT_TIMEOUT_MS = 10000;
+const DEFAULT_MAX_RESPONSE_BYTES = 10 * 1024 * 1024;
+
+function isAllowedHost(hostname, allowedHosts) {
+  const host = hostname.toLowerCase();
+  return allowedHosts.some((domain) => {
+    const suffix = domain.toLowerCase();
+    return host === suffix || host.endsWith(`.${suffix}`);
+  });
+}
+
+export class StremioSubtitleAddonClient {
+  constructor({
+    baseUrl,
+    fetchImpl = globalThis.fetch,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    maxResponseBytes = DEFAULT_MAX_RESPONSE_BYTES,
+    allowedDownloadHosts = ["opensubtitles.com", "opensubtitles.org"]
+  }) {
+    if (typeof baseUrl !== "string" || !baseUrl.trim()) {
+      throw new Error("A Stremio subtitle add-on base URL is required");
+    }
+    const parsedBase = new URL(baseUrl);
+    if (parsedBase.protocol !== "https:") {
+      throw new Error("Subtitle add-on URL must use HTTPS");
+    }
+    if (typeof fetchImpl !== "function") throw new Error("A fetch implementation is required");
+    this.baseUrl = parsedBase;
+    this.fetchImpl = fetchImpl;
+    this.timeoutMs = timeoutMs;
+    this.maxResponseBytes = maxResponseBytes;
+    this.allowedDownloadHosts = allowedDownloadHosts;
+  }
+
+  async findSubtitles({ type, id }) {
+    if (!["movie", "series"].includes(type)) throw new Error("Unsupported media type");
+    if (!/^tt\d+(?::\d+:\d+)?$/.test(id)) throw new Error("Invalid IMDb media ID");
+
+    const pathId = encodeURIComponent(id).replace(/%3A/gi, ":");
+    const url = new URL(`subtitles/${type}/${pathId}.json`, this.baseUrl);
+    const response = await this.fetchImpl(url, {
+      method: "GET",
+      headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(this.timeoutMs)
+    });
+    if (!response.ok) throw new Error(`Subtitle provider returned HTTP ${response.status}`);
+
+    const body = await response.text();
+    if (Buffer.byteLength(body, "utf8") > this.maxResponseBytes) {
+      throw new Error("Subtitle provider response exceeded the size limit");
+    }
+
+    let payload;
+    try {
+      payload = JSON.parse(body);
+    } catch {
+      throw new Error("Subtitle provider returned invalid JSON");
+    }
+    if (!Array.isArray(payload.subtitles)) return [];
+    return payload.subtitles.filter((item) =>
+      item && typeof item.id === "string" &&
+      typeof item.url === "string" &&
+      typeof item.lang === "string"
+    );
+  }
+
+  async downloadSubtitle(subtitleUrl) {
+    let url;
+    try {
+      url = new URL(subtitleUrl);
+    } catch {
+      throw new Error("Invalid subtitle download URL");
+    }
+    if (url.protocol !== "https:" || url.username || url.password ||
+        !isAllowedHost(url.hostname, this.allowedDownloadHosts)) {
+      throw new Error("Subtitle download host is not allowed");
+    }
+
+    const response = await this.fetchImpl(url, {
+      method: "GET",
+      headers: { accept: "text/plain, application/x-subrip, */*" },
+      signal: AbortSignal.timeout(this.timeoutMs)
+    });
+    if (!response.ok) throw new Error(`Subtitle download returned HTTP ${response.status}`);
+
+    const body = await response.text();
+    if (Buffer.byteLength(body, "utf8") > this.maxResponseBytes) {
+      throw new Error("Subtitle file exceeded the size limit");
+    }
+    return body;
+  }
+}
+
+export function createOpenSubtitlesV3Client(options = {}) {
+  return new StremioSubtitleAddonClient({
+    baseUrl: "https://opensubtitles-v3.strem.io/",
+    ...options
+  });
+}
