@@ -8,11 +8,11 @@ test("parses and formats SRT timestamps", () => {
 });
 
 test("parses multiline SRT cues and renumbers on output", () => {
-  const source = "7\\n00:00:01,000 --> 00:00:02,500\\nHello\\nworld\\n\\n9\\n00:00:03,000 --> 00:00:04,000\\nHai";
+  const source = "7\n00:00:01,000 --> 00:00:02,500\nHello\nworld\n\n9\n00:00:03,000 --> 00:00:04,000\nHai";
   const cues = parseSrt(source);
   assert.equal(cues.length, 2);
-  assert.equal(cues[0].text, "Hello\\nworld");
-  assert.match(stringifySrt(cues), /^1\\n00:00:01,000/);
+  assert.equal(cues[0].text, "Hello\nworld");
+  assert.match(stringifySrt(cues), /^1\n00:00:01,000/);
 });
 
 test("rejects invalid timestamp ranges", () => {
