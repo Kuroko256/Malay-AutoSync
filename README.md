@@ -1,43 +1,32 @@
 # Malay AutoSync
 
-A self-hosted Stremio subtitle add-on prototype that aims to synchronize Malay subtitle files against a trusted English subtitle timeline.
+Self-hosted Stremio add-on prototype for synchronizing Malay subtitles against an English subtitle timing reference. **No translation is performed.**
 
-## Status
+## Current approach
 
-**Early prototype — not production-ready.** The repository contains a Stremio add-on endpoint, SRT utilities, sequence matching, offset/drift estimation, and a timestamp-safe translation bridge client. Provider discovery, the real translator-fork adapter, OpenSubtitles v3 integration, generated subtitle hosting, cache, and deployment remain future work.
+Malay and English dialogue text are different, so the engine does not compare or translate dialogue. It compares the subtitle activity patterns over time: when cues start, how long they remain on screen, and how dense the subtitle activity is across the episode or movie.
 
-## Planned flow
+1. Obtain an English reference SRT and a Malay candidate SRT.
+2. Build timing-activity profiles from both files.
+3. Search for the offset and small timeline drift that best align those profiles.
+4. Apply the correction only when the timing correlation is strong and sufficiently distinct from other possible alignments.
+5. Otherwise keep the original Malay subtitle unchanged.
 
-1. Stremio requests subtitles for a movie or episode.
-2. The add-on obtains a Malay subtitle candidate and an English timing reference.
-3. The English reference is translated to Malay while preserving its timestamps.
-4. The alignment engine matches the two Malay cue sequences and estimates offset and drift.
-5. The service validates the correction and returns a generated Malay SRT URL.
-6. If a reliable reference or match is unavailable, the original Malay subtitle is returned unchanged.
+This is a cross-language timing heuristic, not semantic dialogue matching. Repeated scene patterns, different edits, missing dialogue, or substantially different subtitle segmentation can make the result ambiguous. It must be validated on real subtitle pairs before production use.
 
-## Translation bridge contract
+## Important Stremio limitation
 
-Different self-hosted translator forks expose different routes and payloads. The current client therefore expects a small HTTP bridge with this contract:
+A normal Stremio subtitle add-on request does not contain the actual selected video stream URL or the video's embedded subtitle track. The add-on cannot directly read an embedded English subtitle from Torrentio, Comet, MediaFusion, or AIOStreams. It must obtain external subtitle files from supported providers.
 
-`POST {TRANSLATOR_URL}/translate`
+## Development status
 
-Request:
-```json
-{"source":"en","target":"ms","texts":["Good morning","Where are you?"]}
-```
+**Early prototype — not production-ready.** The repository has:
+- Stremio manifest and subtitle endpoint skeleton
+- SRT parsing and formatting utilities
+- Text-based matching/alignment prototype (not used by the cross-language timing path)
+- Cross-language timing-profile alignment engine and tests
 
-Response:
-```json
-{"translations":["Selamat pagi","Awak di mana?"]}
-```
-
-The bridge must return one translation for every input text, in the same order. The reference translator copies cue timestamps unchanged. Do not expose a translator API key in a public client or Stremio manifest.
-
-## Important limitation
-
-A normal Stremio subtitle add-on request does not contain the actual selected video stream URL or the video's embedded subtitle track. This project works with external subtitle files and metadata available to the add-on; it cannot directly read an embedded English subtitle from Torrentio, Comet, MediaFusion, or AIOStreams.
-
-Cue matching expects both inputs to be in the same language. The English reference must first be translated to Malay without changing its timestamps. Translation quality and different subtitle edits can still reduce matching confidence.
+Provider discovery, OpenSubtitles v3 reference adapter, Malay subtitle provider adapter, generated SRT hosting, caching, and deployment are not implemented yet. The subtitle endpoint still returns an empty list.
 
 ## Development
 
@@ -49,21 +38,19 @@ npm test
 npm run dev
 ```
 
-Open `http://localhost:7000/manifest.json`. The subtitle endpoint still returns an empty list until provider lookup and subtitle delivery are implemented.
+Open `http://localhost:7000/manifest.json`.
 
 ## Roadmap
 
 - [x] Initial Stremio add-on skeleton
 - [x] SRT parsing and timestamp utilities
-- [x] Sequence-based cue matching
-- [x] Conservative offset/drift estimation with confidence checks
-- [x] Timestamp-preserving translation client contract and tests
+- [x] Initial cue matching and offset/drift estimation
+- [x] Cross-language timing-pattern alignment prototype
 - [x] GitHub Actions test workflow
-- [ ] Run and inspect CI results
-- [ ] Adapter for the user's actual self-hosted translator fork
+- [ ] Validate alignment against real English/Malay SRT pairs
 - [ ] OpenSubtitles v3 reference adapter (subject to endpoint terms and rate limits)
 - [ ] Malay subtitle provider adapter
 - [ ] Generated subtitle hosting and cache
-- [ ] Docker deployment
-- [ ] AIOStreams integration guide
+- [ ] Conservative fallback to original subtitle
+- [ ] Docker deployment and AIOStreams integration guide
 - [ ] Multi-client load and abuse testing
