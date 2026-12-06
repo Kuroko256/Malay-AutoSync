@@ -2,9 +2,9 @@ const TIME_RE = /^(\d{2}):(\d{2}):(\d{2}),(\d{3})$/;
 
 export function parseTimestamp(value) {
   const match = TIME_RE.exec(value.trim());
-  if (!match) throw new Error(\`Invalid SRT timestamp: \${value}\`);
+  if (!match) throw new Error(`Invalid SRT timestamp: ${value}`);
   const [, hh, mm, ss, ms] = match.map(Number);
-  if (mm > 59 || ss > 59) throw new Error(\`Out-of-range SRT timestamp: \${value}\`);
+  if (mm > 59 || ss > 59) throw new Error(`Out-of-range SRT timestamp: ${value}`);
   return (((hh * 60 + mm) * 60 + ss) * 1000) + ms;
 }
 
@@ -29,7 +29,7 @@ export function parseSrt(input) {
     const timingIndex = lines.findIndex((line) => line.includes("-->"));
     if (timingIndex < 0) continue;
     const timing = lines[timingIndex].match(/^\s*(\d{2}:\d{2}:\d{2},\d{3})\s+-->\s+(\d{2}:\d{2}:\d{2},\d{3})(?:\s+.*)?$/);
-    if (!timing) throw new Error(\`Invalid cue timing line: \${lines[timingIndex]}\`);
+    if (!timing) throw new Error(`Invalid cue timing line: ${lines[timingIndex]}`);
     const start = parseTimestamp(timing[1]);
     const end = parseTimestamp(timing[2]);
     if (end < start) throw new Error("Cue end precedes cue start");
@@ -43,6 +43,6 @@ export function stringifySrt(cues) {
   return cues.map((cue, i) => {
     const start = Math.max(0, Math.round(cue.start));
     const end = Math.max(start, Math.round(cue.end));
-    return \`\${i + 1}\n\${formatTimestamp(start)} --> \${formatTimestamp(end)}\n\${cue.text}\`;
+    return `${i + 1}\n${formatTimestamp(start)} --> ${formatTimestamp(end)}\n${cue.text}`;
   }).join("\n\n") + (cues.length ? "\n" : "");
 }
