@@ -28,5 +28,5 @@ app.get("/subtitles/:type/:id.json", (req, res) => {
 });
 
 app.listen(port, "0.0.0.0", () => {
-  console.log(\`Malay AutoSync listening on port \${port}\`);
+  console.log(`Malay AutoSync listening on port ${port}`);
 });
