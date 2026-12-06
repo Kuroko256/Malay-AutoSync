@@ -81,8 +81,7 @@ export function estimateTimingAlignment(reference, candidate, options = {}) {
     return { ok: false, reason: "insufficient-reference-activity" };
   }
 
-  let best = null;
-  let second = null;
+  const candidates = [];
   for (let slope = minSlope; slope <= maxSlope + 1e-9; slope += slopeStep) {
     for (let offset = -maxOffsetMs; offset <= maxOffsetMs; offset += offsetStepMs) {
       const transformed = buildProfile(candidate, binMs, (time) => time * slope + offset);
@@ -91,14 +90,16 @@ export function estimateTimingAlignment(reference, candidate, options = {}) {
       if (activeCandidateBins < minActiveBins) continue;
       const score = correlation(refProfile, candidateProfile);
       const result = { score, slope, offsetMs: offset, activeCandidateBins };
-      if (!best || score > best.score) {
-        second = best;
-        best = result;
-      } else if (!second || score > second.score) {
-        second = result;
-      }
+      candidates.push(result);
     }
   }
+
+  candidates.sort((a, b) => b.score - a.score);
+  const best = candidates[0] ?? null;
+  const second = best && candidates.find((item) =>
+    Math.abs(item.offsetMs - best.offsetMs) >= (options.ambiguityOffsetMs ?? 5000) ||
+    Math.abs(item.slope - best.slope) >= (options.ambiguitySlope ?? 0.004)
+  );
 
   if (!best || best.score < minCorrelation) {
     return {
