@@ -18,7 +18,7 @@ test("negative offset clamps timestamps at zero", () => {
 });
 
 test("corrects an SRT document", () => {
-  const result = correctSrtOffset("1\\n00:00:02,000 --> 00:00:03,000\\nHai", -1000);
+  const result = correctSrtOffset("1\n00:00:02,000 --> 00:00:03,000\nHai", -1000);
   const cue = parseSrt(result)[0];
   assert.equal(cue.start, 1000);
   assert.equal(cue.end, 2000);
