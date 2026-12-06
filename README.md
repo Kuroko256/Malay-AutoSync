@@ -23,7 +23,6 @@ A normal Stremio subtitle add-on request does not contain the actual selected vi
 **Early prototype — not production-ready.** The repository has:
 - Stremio manifest and subtitle endpoint skeleton
 - SRT parsing and formatting utilities
-- Text-based matching/alignment prototype (not used by the cross-language timing path)
 - Cross-language timing-profile alignment engine and tests
 
 Provider discovery, OpenSubtitles v3 reference adapter, Malay subtitle provider adapter, generated SRT hosting, caching, and deployment are not implemented yet. The subtitle endpoint still returns an empty list.
