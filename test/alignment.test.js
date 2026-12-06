@@ -6,7 +6,7 @@ test("estimates a constant offset from matching cues", () => {
   const reference = [];
   const candidate = [];
   for (let i = 0; i < 12; i++) {
-    const text = \`ayat melayu unik nombor \${i} sekarang\`;
+    const text = `ayat melayu unik nombor ${i} sekarang`;
     reference.push({ start: 10000 + i * 5000, end: 12000 + i * 5000, text });
     candidate.push({ start: 9000 + i * 5000, end: 11000 + i * 5000, text });
   }
