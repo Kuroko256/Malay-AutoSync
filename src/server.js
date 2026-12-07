@@ -2,6 +2,7 @@ import express from "express";
 import { pathToFileURL } from "node:url";
 import { createOpenSubtitlesV3Client } from "../providers/stremio-addon.js";
 import { createStremioCommunitySubtitlesClient } from "../providers/stremio-community.js";
+import { createTheSubtitleDatabaseClient } from "../providers/the-subtitle-database.js";
 import { createAutosyncService } from "./autosync.js";
 
 const manifest = {
@@ -40,15 +41,17 @@ export function createRateLimitMiddleware({ windowMs = 60_000, maxRequests = 120
 
 function createDefaultProvider() {
   const openSubtitles = createOpenSubtitlesV3Client({
-    allowedDownloadHosts: ["opensubtitles.com", "opensubtitles.org", "subs5.strem.io", "stremio-community-subtitles.top"]
+    allowedDownloadHosts: ["opensubtitles.com", "opensubtitles.org", "subs5.strem.io", "stremio-community-subtitles.top", "api.thesubtitledb.org"]
   });
   const community = createStremioCommunitySubtitlesClient();
+  const tsdb = createTheSubtitleDatabaseClient();
 
   return {
     async findSubtitles(request) {
       const results = await Promise.allSettled([
         openSubtitles.findSubtitles(request),
-        community.findSubtitles(request)
+        community.findSubtitles(request),
+        tsdb.findSubtitles(request)
       ]);
       const combined = [];
       for (const result of results) {
