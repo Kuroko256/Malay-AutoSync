@@ -94,8 +94,8 @@ export function createApp({ provider = createDefaultProvider(), publicUrl = proc
     const readPathValue = (name) => {
       const match = req.originalUrl.match(new RegExp("(?:^|[/?&])" + name + "=([^&]+)"));
       if (!match) return null;
-      try { return decodeURIComponent(match[1]); }
-      catch { return match[1]; }
+      const value = (() => { try { return decodeURIComponent(match[1]); } catch { return match[1]; } })();
+      return name === "videoHash" ? value.replace(/\\.json$/i, "") : value;
     };
     const streamFilename = readPathValue("filename");
     const videoHash = readPathValue("videoHash");
