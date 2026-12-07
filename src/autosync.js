@@ -57,7 +57,7 @@ export function createAutosyncService({ provider, publicUrl, cacheTtlMs = DEFAUL
             const confidenceDifference = b.alignment.confidence - a.alignment.confidence;
             if (Math.abs(confidenceDifference) > 0.0001) return confidenceDifference;
             const ranked = rankEnglishReleases(candidate, [a.release, b.release]);
-            return ranked[0] === b.release ? 1 : -1;
+            return ranked[0] === b.release ? -1 : 1;
           });
           const best = alignments[0]?.alignment;
           if (best) {
