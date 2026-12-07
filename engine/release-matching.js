@@ -59,7 +59,7 @@ const PLATFORM_TAGS = ["viu", "netflix", "nf", "amzn", "amazon", "dsnp", "disney
 
 function platformTag(item) {
   const value = textOf(item).toLowerCase().replace(/[._-]+/g, " ");
-  return PLATFORM_TAGS.find((tag) => new RegExp(`\\\\b${tag}\\\\b`).test(value)) ?? null;
+  return PLATFORM_TAGS.find((tag) => new RegExp("\\b" + tag + "\\b").test(value)) ?? null;
 }
 
 export function rankEnglishReleases(malay, englishEntries) {
