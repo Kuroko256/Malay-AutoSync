@@ -29,7 +29,7 @@ export function createAutosyncService({ provider, publicUrl, cacheTtlMs = DEFAUL
     return { id: token, url: `${baseUrl}/generated/${token}.srt`, lang: "may", label };
   }
   async function buildSubtitles({ type, id, streamFilename }) {
-    const entries = await provider.findSubtitles({ type, id });
+    const entries = await provider.findSubtitles({ type, id, streamFilename });
     const englishEntries = entries.filter((item) => isLanguage(item, ENGLISH_CODES));
     const malay = entries.filter((item) => isLanguage(item, MALAY_CODES)).slice(0, 3);
     if (!englishEntries.length || !malay.length) return [];
