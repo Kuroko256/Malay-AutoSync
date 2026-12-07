@@ -39,7 +39,7 @@ async function readLimitedBody(response, maxBytes) {
 }
 
 export class StremioSubtitleAddonClient {
-  constructor({ baseUrl, fetchImpl = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS, maxResponseBytes = DEFAULT_MAX_RESPONSE_BYTES, allowedDownloadHosts = ["opensubtitles.com", "opensubtitles.org", "subs5.strem.io"] }) {
+  constructor({ baseUrl, fetchImpl = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS, maxResponseBytes = DEFAULT_MAX_RESPONSE_BYTES, allowedDownloadHosts = ["opensubtitles.com", "opensubtitles.org", "subs5.strem.io", "stremio-community-subtitles.top"] }) {
     if (typeof baseUrl !== "string" || !baseUrl.trim()) throw new Error("A Stremio subtitle add-on base URL is required");
     const parsedBase = new URL(baseUrl);
     if (parsedBase.protocol !== "https:") throw new Error("Subtitle add-on URL must use HTTPS");
