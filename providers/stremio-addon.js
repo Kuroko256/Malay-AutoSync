@@ -4,10 +4,40 @@ const LANGUAGE_ALIASES = {
   en: ["en", "eng"], eng: ["en", "eng"], english: ["en", "eng"],
   ms: ["ms", "may", "msa"], may: ["ms", "may", "msa"], msa: ["ms", "may", "msa"], malay: ["ms", "may", "msa"]
 };
+
 function isAllowedHost(hostname, allowedHosts) {
   const host = hostname.toLowerCase();
   return allowedHosts.some((domain) => host === domain.toLowerCase() || host.endsWith(`.${domain.toLowerCase()}`));
 }
+
+async function readLimitedBody(response, maxBytes) {
+  const declaredLength = Number(response.headers?.get?.("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) throw new Error("Response exceeded the size limit");
+  if (response.body?.getReader) {
+    const reader = response.body.getReader();
+    const chunks = [];
+    let total = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel();
+          throw new Error("Response exceeded the size limit");
+        }
+        chunks.push(Buffer.from(value));
+      }
+    } finally {
+      reader.releaseLock?.();
+    }
+    return Buffer.concat(chunks, total).toString("utf8");
+  }
+  const body = await response.text();
+  if (Buffer.byteLength(body, "utf8") > maxBytes) throw new Error("Response exceeded the size limit");
+  return body;
+}
+
 export class StremioSubtitleAddonClient {
   constructor({ baseUrl, fetchImpl = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS, maxResponseBytes = DEFAULT_MAX_RESPONSE_BYTES, allowedDownloadHosts = ["opensubtitles.com", "opensubtitles.org"] }) {
     if (typeof baseUrl !== "string" || !baseUrl.trim()) throw new Error("A Stremio subtitle add-on base URL is required");
@@ -20,15 +50,15 @@ export class StremioSubtitleAddonClient {
     this.maxResponseBytes = maxResponseBytes;
     this.allowedDownloadHosts = allowedDownloadHosts;
   }
+
   async findSubtitles({ type, id, languages }) {
     if (!["movie", "series"].includes(type)) throw new Error("Unsupported media type");
-    if (!/^tt\d+(?::\d+:\d+)?$/.test(id)) throw new Error("Invalid IMDb media ID");
+    if (!/^tt\\d+(?::\\d+:\\d+)?$/.test(id)) throw new Error("Invalid IMDb media ID");
     const pathId = encodeURIComponent(id).replace(/%3A/gi, ":");
     const url = new URL(`subtitles/${type}/${pathId}/*.json`, this.baseUrl);
-    const response = await this.fetchImpl(url, { method: "GET", headers: { accept: "application/json" }, signal: AbortSignal.timeout(this.timeoutMs) });
+    const response = await this.fetchImpl(url, { method: "GET", headers: { accept: "application/json" }, signal: AbortSignal.timeout(this.timeoutMs), redirect: "error" });
     if (!response.ok) throw new Error(`Subtitle provider returned HTTP ${response.status}`);
-    const body = await response.text();
-    if (Buffer.byteLength(body, "utf8") > this.maxResponseBytes) throw new Error("Subtitle provider response exceeded the size limit");
+    const body = await readLimitedBody(response, this.maxResponseBytes);
     let payload;
     try { payload = JSON.parse(body); } catch { throw new Error("Subtitle provider returned invalid JSON"); }
     if (!Array.isArray(payload.subtitles)) return [];
@@ -44,17 +74,17 @@ export class StremioSubtitleAddonClient {
       } catch { return false; }
     });
   }
+
   async downloadSubtitle(subtitleUrl) {
     let url;
     try { url = new URL(subtitleUrl); } catch { throw new Error("Invalid subtitle download URL"); }
     if (url.protocol !== "https:" || url.username || url.password || !isAllowedHost(url.hostname, this.allowedDownloadHosts)) throw new Error("Subtitle download host is not allowed");
-    const response = await this.fetchImpl(url, { method: "GET", headers: { accept: "text/plain, application/x-subrip, */*" }, signal: AbortSignal.timeout(this.timeoutMs) });
+    const response = await this.fetchImpl(url, { method: "GET", headers: { accept: "text/plain, application/x-subrip, */*" }, signal: AbortSignal.timeout(this.timeoutMs), redirect: "error" });
     if (!response.ok) throw new Error(`Subtitle download returned HTTP ${response.status}`);
-    const body = await response.text();
-    if (Buffer.byteLength(body, "utf8") > this.maxResponseBytes) throw new Error("Subtitle file exceeded the size limit");
-    return body;
+    return readLimitedBody(response, this.maxResponseBytes);
   }
 }
+
 export function createOpenSubtitlesV3Client(options = {}) {
   return new StremioSubtitleAddonClient({ baseUrl: "https://opensubtitles-v3.strem.io/", ...options });
 }
