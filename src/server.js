@@ -41,7 +41,7 @@ export function createRateLimitMiddleware({ windowMs = 60_000, maxRequests = 120
 
 function createDefaultProvider() {
   const openSubtitles = createOpenSubtitlesV3Client({
-    allowedDownloadHosts: ["opensubtitles.com", "opensubtitles.org", "subs5.strem.io", "stremio-community-subtitles.top", "api.thesubtitledb.org"]
+    allowedDownloadHosts: ["opensubtitles.com", "opensubtitles.org", "subs5.strem.io", "stremio-community-subtitles.top", "api.thesubtitledb.org", "files.thesubtitledb.org"]
   });
   const community = createStremioCommunitySubtitlesClient();
   const tsdb = createTheSubtitleDatabaseClient();
