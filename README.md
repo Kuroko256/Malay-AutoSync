@@ -19,7 +19,7 @@ The add-on exposes a manifest, subtitle endpoint and generated SRT URLs. Set `PU
 
 ## Included protections
 
-- Per-IP request limit (30 requests per minute by default).
+- Per-client request limit (120 requests per minute by default); the app trusts one reverse proxy hop, so keep the service bound to localhost behind a trusted proxy.
 - Bounded in-memory generated-SRT cache (6 hours, 5,000 entries by default).
 - Concurrent duplicate lookup coalescing within one process.
 - HTTPS-only provider/download URLs with a download-host allowlist.
