@@ -54,7 +54,7 @@ test("follows one HTTPS redirect only to an explicitly allowed subtitle host", a
   };
   const client = createOpenSubtitlesV3Client({
     fetchImpl,
-    allowedDownloadHosts: ["opensubtitles.com", "files.thesubtitledb.org"]
+    allowedDownloadHosts: ["opensubtitles.com", "api.thesubtitledb.org", "files.thesubtitledb.org"]
   });
   assert.equal(await client.downloadSubtitle("https://api.thesubtitledb.org/get/123"), "subtitle body");
   assert.deepEqual(calls, [
