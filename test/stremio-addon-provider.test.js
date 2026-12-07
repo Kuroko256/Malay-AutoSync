@@ -7,17 +7,17 @@ function mockFetch(response, capture = {}) {
     return { ok: response.ok ?? true, status: response.status ?? 200, text: async () => response.body };
   };
 }
-test("builds OpenSubtitles v3 wildcard request for a movie", async () => {
+test("builds OpenSubtitles v3 request for a movie", async () => {
   const capture = {};
   const client = createOpenSubtitlesV3Client({ fetchImpl: mockFetch({ body: JSON.stringify({ subtitles: [] }) }, capture) });
   assert.deepEqual(await client.findSubtitles({ type: "movie", id: "tt0133093" }), []);
-  assert.equal(capture.url, "https://opensubtitles-v3.strem.io/subtitles/movie/tt0133093/*.json");
+  assert.equal(capture.url, "https://opensubtitles-v3.strem.io/subtitles/movie/tt0133093.json");
 });
 test("preserves season and episode in the OpenSubtitles v3 request", async () => {
   const capture = {};
   const client = createOpenSubtitlesV3Client({ fetchImpl: mockFetch({ body: JSON.stringify({ subtitles: [] }) }, capture) });
   await client.findSubtitles({ type: "series", id: "tt0903747:2:3" });
-  assert.equal(capture.url, "https://opensubtitles-v3.strem.io/subtitles/series/tt0903747:2:3/*.json");
+  assert.equal(capture.url, "https://opensubtitles-v3.strem.io/subtitles/series/tt0903747:2:3.json");
 });
 test("filters malformed entries and unsafe URLs", async () => {
   const entries = [{ id: "en-1", url: "https://dl.opensubtitles.com/en.srt", lang: "eng" }, { id: "bad", url: "javascript:alert(1)", lang: "eng" }, null];
