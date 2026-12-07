@@ -34,11 +34,10 @@ test("rejects invalid subtitle IDs and returns empty list for valid missing medi
   });
 });
 
-
 test("accepts Stremio subtitle URLs with appended stream metadata", async () => {
   const calls = [];
   const provider = {
-    async findSubtitles({ type, id, streamFilename }) { calls.push({ type, id, streamFilename }); return []; },
+    async findSubtitles(args) { calls.push(args); return []; },
     async downloadSubtitle() { return ""; }
   };
   const app = createApp({
@@ -52,6 +51,12 @@ test("accepts Stremio subtitle URLs with appended stream metadata", async () => 
     );
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { subtitles: [] });
-    assert.deepEqual(calls, [{ type: "movie", id: "tt7286456", streamFilename: "Joker [2019 BDRemux]" }]);
+    assert.deepEqual(calls, [{
+      type: "movie",
+      id: "tt7286456",
+      streamFilename: "Joker [2019 BDRemux]",
+      videoHash: "2fd7a4e94dffa1eb",
+      videoSize: "30172145254"
+    }]);
   });
 });
