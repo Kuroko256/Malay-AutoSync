@@ -79,7 +79,17 @@ export class StremioSubtitleAddonClient {
     let url;
     try { url = new URL(subtitleUrl); } catch { throw new Error("Invalid subtitle download URL"); }
     if (url.protocol !== "https:" || url.username || url.password || !isAllowedHost(url.hostname, this.allowedDownloadHosts)) throw new Error("Subtitle download host is not allowed");
-    const response = await this.fetchImpl(url, { method: "GET", headers: { accept: "text/plain, application/x-subrip, */*" }, signal: AbortSignal.timeout(this.timeoutMs), redirect: "error" });
+    let response = await this.fetchImpl(url, { method: "GET", headers: { accept: "text/plain, application/x-subrip, */*" }, signal: AbortSignal.timeout(this.timeoutMs), redirect: "manual" });
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers?.get?.("location");
+      if (!location) throw new Error("Subtitle download redirect has no location");
+      let redirectedUrl;
+      try { redirectedUrl = new URL(location, url); } catch { throw new Error("Invalid subtitle download redirect"); }
+      if (redirectedUrl.protocol !== "https:" || redirectedUrl.username || redirectedUrl.password || !isAllowedHost(redirectedUrl.hostname, this.allowedDownloadHosts)) {
+        throw new Error("Subtitle download redirect host is not allowed");
+      }
+      response = await this.fetchImpl(redirectedUrl, { method: "GET", headers: { accept: "text/plain, application/x-subrip, */*" }, signal: AbortSignal.timeout(this.timeoutMs), redirect: "error" });
+    }
     if (!response.ok) throw new Error(`Subtitle download returned HTTP ${response.status}`);
     return readLimitedBody(response, this.maxResponseBytes);
   }
