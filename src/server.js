@@ -49,7 +49,11 @@ export function createApp({ provider = createOpenSubtitlesV3Client(), publicUrl 
     if (req.method === "OPTIONS") return res.sendStatus(204);
     next();
   });
-  app.use(createRateLimitMiddleware({\n    windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 60_000),\n    maxRequests: Number(process.env.RATE_LIMIT_MAX_REQUESTS || 120),\n    ...rateLimitOptions\n  }));
+  app.use(createRateLimitMiddleware({
+    windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 60_000),
+    maxRequests: Number(process.env.RATE_LIMIT_MAX_REQUESTS || 120),
+    ...rateLimitOptions
+  }));
   app.get("/health", (_req, res) => res.json({ ok: true, service: "malay-autosync", version: manifest.version }));
   app.get("/manifest.json", (_req, res) => res.json(manifest));
   app.get("/subtitles/:type/:id.json", async (req, res) => {
