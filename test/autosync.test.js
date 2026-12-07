@@ -8,7 +8,7 @@ function makeSrt(offsetMs = 0, text = "Dialogue") {
     const h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000), s=Math.floor(ms%60000/1000), x=ms%1000;
     return [h,m,s].map(v=>String(v).padStart(2,"0")).join(":")+","+String(x).padStart(3,"0");
   };
-  return starts.map((start,i)=>`${i+1}\\n${stamp(start+offsetMs)} --> ${stamp(start+offsetMs+[900,1600,2200,1200][i%4])}\\n${text} ${i}`).join("\\n\\n")+"\\n";
+  return starts.map((start,i)=>`${i+1}\n${stamp(start+offsetMs)} --> ${stamp(start+offsetMs+[900,1600,2200,1200][i%4])}\n${text} ${i}`).join("\n\n")+"\n";
 }
 test("generates a hosted Malay SRT and applies timing correction when confidence is adequate", async () => {
   const files = new Map([["https://dl.opensubtitles.com/en.srt",makeSrt()],["https://dl.opensubtitles.com/ms.srt",makeSrt(-7000,"Dialog Melayu")]]);
