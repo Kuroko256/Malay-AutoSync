@@ -7,6 +7,7 @@ const MALAY_CODES = new Set(["ms", "may", "msa"]);
 const DEFAULT_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const DEFAULT_MAX_CACHE_ITEMS = 5000;
 const isLanguage = (item, codes) => codes.has(String(item?.lang ?? "").toLowerCase());
+const releaseName = (item) => item?.subtitleFileName ?? item?.movieReleaseName ?? item?.releaseName ?? item?.filename ?? item?.name ?? item?.title ?? "unknown release";
 export function createAutosyncService({ provider, publicUrl, cacheTtlMs = DEFAULT_CACHE_TTL_MS, maxCacheItems = DEFAULT_MAX_CACHE_ITEMS, alignmentOptions = {} }) {
   if (!provider || typeof provider.findSubtitles !== "function" || typeof provider.downloadSubtitle !== "function") throw new Error("A subtitle provider with findSubtitles and downloadSubtitle is required");
   if (!publicUrl) throw new Error("PUBLIC_URL is required to publish generated subtitles");
@@ -59,12 +60,26 @@ export function createAutosyncService({ provider, publicUrl, cacheTtlMs = DEFAUL
             const ranked = rankEnglishReleases(candidate, [a.release, b.release]);
             return ranked[0] === b.release ? -1 : 1;
           });
-          const best = alignments[0]?.alignment;
+          const bestResult = alignments[0];
+          const best = bestResult?.alignment;
           if (best) {
+            console.info("[ALIGN]", JSON.stringify({
+              imdbId: id,
+              malayRelease: releaseName(candidate),
+              englishRelease: releaseName(bestResult.release),
+              offsetMs: best.offsetMs,
+              driftPercent: best.driftPercent,
+              confidence: best.confidence,
+              scoreMargin: best.scoreMargin
+            }));
             outputSrt = stringifySrt(applyTimingAlignment(candidateCues, best));
             label = `Malay AutoSync • synced ${Math.round(best.confidence * 100)}%`;
+          } else {
+            console.warn("[ALIGN] No trusted timing match; keeping original Malay timing", { imdbId: id, malayRelease: releaseName(candidate) });
           }
-        } catch { /* Preserve the original Malay SRT if alignment is uncertain. */ }
+        } catch (error) {
+          console.warn("[ALIGN] Alignment failed; keeping original Malay timing:", error.message);
+        }
         output.push(store(outputSrt, label));
       } catch (error) {
         console.warn("Skipping unavailable Malay subtitle candidate:", error.message);
