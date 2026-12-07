@@ -1,5 +1,14 @@
 const DEFAULT_TIMEOUT_MS = 10000;
 const DEFAULT_MAX_RESPONSE_BYTES = 10 * 1024 * 1024;
+const LANGUAGE_ALIASES = {
+  en: ["en", "eng"],
+  eng: ["en", "eng"],
+  english: ["en", "eng"],
+  ms: ["ms", "may", "msa"],
+  may: ["ms", "may", "msa"],
+  msa: ["ms", "may", "msa"],
+  malay: ["ms", "may", "msa"]
+};
 
 function isAllowedHost(hostname, allowedHosts) {
   const host = hostname.toLowerCase();
@@ -32,7 +41,7 @@ export class StremioSubtitleAddonClient {
     this.allowedDownloadHosts = allowedDownloadHosts;
   }
 
-  async findSubtitles({ type, id }) {
+  async findSubtitles({ type, id, languages }) {
     if (!["movie", "series"].includes(type)) throw new Error("Unsupported media type");
     if (!/^tt\d+(?::\d+:\d+)?$/.test(id)) throw new Error("Invalid IMDb media ID");
 
@@ -57,9 +66,16 @@ export class StremioSubtitleAddonClient {
       throw new Error("Subtitle provider returned invalid JSON");
     }
     if (!Array.isArray(payload.subtitles)) return [];
+    const requestedLanguages = Array.isArray(languages) && languages.length
+      ? new Set(languages.flatMap((language) =>
+          LANGUAGE_ALIASES[String(language).toLowerCase()] ?? [String(language).toLowerCase()]
+        ))
+      : null;
+
     return payload.subtitles.filter((item) => {
       if (!item || typeof item.id !== "string" ||
           typeof item.url !== "string" || typeof item.lang !== "string") return false;
+      if (requestedLanguages && !requestedLanguages.has(item.lang.toLowerCase())) return false;
       try {
         const subtitleUrl = new URL(item.url);
         return subtitleUrl.protocol === "https:" &&
