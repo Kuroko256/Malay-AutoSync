@@ -6,6 +6,8 @@ services:
     environment:
       PORT: 7000
       PUBLIC_URL: ${PUBLIC_URL:?Set PUBLIC_URL to your public HTTPS URL}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+      RATE_LIMIT_MAX_REQUESTS: ${RATE_LIMIT_MAX_REQUESTS:-120}
     ports:
       - "127.0.0.1:7000:7000"
     init: true
