@@ -28,3 +28,20 @@ test("does not invent a format match when formats are unknown", () => {
   const english = { subtitleFileName: "A.Movie.2020.English.srt" };
   assert.ok(scoreReleaseMatch(malay, english) > 0);
 });
+test("recognizes Blu-ray Remux video and prefers Blu-ray English over WEB", () => {
+  const video = { filename: "Harbin.2024.1080p.Blu-ray.Remux.AVC.TrueHD.7.1-MegaPeer.mkv" };
+  const english = [
+    { subtitleFileName: "Harbin.2024.WEB.VIU.srt" },
+    { subtitleFileName: "Harbin.2024.1080p.BluRay.English.srt" }
+  ];
+  assert.equal(rankEnglishReleases(video, english)[0], english[1]);
+});
+
+test("recognizes WEB.VIU and WEB-DL as the same WEB format family", () => {
+  const video = { filename: "Harbin.2024.1080p.Korean.WEB-DL.HEVC.x265.mkv" };
+  const english = [
+    { subtitleFileName: "Harbin.2024.1080p.BluRay.English.srt" },
+    { subtitleFileName: "Harbin.2024.WEB.VIU.srt" }
+  ];
+  assert.equal(rankEnglishReleases(video, english)[0], english[1]);
+});
