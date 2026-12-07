@@ -42,3 +42,33 @@ test("rejects invalid IDs, oversized responses and insecure base URLs", async ()
   await assert.rejects(client.findSubtitles({ type: "movie", id: "tt0133093" }), /size limit/);
   assert.throws(() => new StremioSubtitleAddonClient({ baseUrl: "http://example.com" }), /must use HTTPS/);
 });
+
+test("follows one HTTPS redirect only to an explicitly allowed subtitle host", async () => {
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push({ url: String(url), redirect: options.redirect });
+    if (calls.length === 1) {
+      return { ok: false, status: 302, headers: { get: (name) => name === "location" ? "https://files.thesubtitledb.org/get/token" : null } };
+    }
+    return { ok: true, status: 200, headers: { get: () => null }, text: async () => "subtitle body" };
+  };
+  const client = createOpenSubtitlesV3Client({
+    fetchImpl,
+    allowedDownloadHosts: ["opensubtitles.com", "files.thesubtitledb.org"]
+  });
+  assert.equal(await client.downloadSubtitle("https://api.thesubtitledb.org/get/123"), "subtitle body");
+  assert.deepEqual(calls, [
+    { url: "https://api.thesubtitledb.org/get/123", redirect: "manual" },
+    { url: "https://files.thesubtitledb.org/get/token", redirect: "error" }
+  ]);
+});
+test("rejects redirects to hosts outside the download allowlist", async () => {
+  let calls = 0;
+  const fetchImpl = async (_url, options) => {
+    calls++;
+    return { ok: false, status: 302, headers: { get: (name) => name === "location" ? "https://evil.example/file.srt" : null } };
+  };
+  const client = createOpenSubtitlesV3Client({ fetchImpl, allowedDownloadHosts: ["api.thesubtitledb.org"] });
+  await assert.rejects(client.downloadSubtitle("https://api.thesubtitledb.org/get/123"), /redirect host is not allowed/);
+  assert.equal(calls, 1);
+});
