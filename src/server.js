@@ -43,6 +43,11 @@ export function createApp({ provider = createOpenSubtitlesV3Client(), publicUrl 
   app.disable("x-powered-by");
   app.set("trust proxy", 1);
   app.use((req, res, next) => {
+    const startedAt = Date.now();
+    res.on("finish", () => console.log(`[HTTP] ${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - startedAt}ms`));
+    next();
+  });
+  app.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type");
