@@ -11,7 +11,7 @@ function makeSrt(offsetMs = 0, text = "Dialogue") {
   return starts.map((start,i)=>`${i+1}\n${stamp(start+offsetMs)} --> ${stamp(start+offsetMs+[900,1600,2200,1200][i%4])}\n${text} ${i}`).join("\n\n")+"\n";
 }
 test("generates a hosted Malay SRT and applies timing correction when confidence is adequate", async () => {
-  const files = new Map([["https://dl.opensubtitles.com/en.srt",makeSrt()],["https://dl.opensubtitles.com/ms.srt",makeSrt(-7000,"Dialog Melayu")]]);
+  const files = new Map([["https://dl.opensubtitles.com/en.srt",makeSrt()],["https://dl.opensubtitles.com/ms.srt",makeSrt(7000,"Dialog Melayu")]]);
   const provider = {
     async findSubtitles(){ return [{id:"en",lang:"eng",url:"https://dl.opensubtitles.com/en.srt"},{id:"ms",lang:"may",url:"https://dl.opensubtitles.com/ms.srt"}]; },
     async downloadSubtitle(url){ return files.get(url); }
