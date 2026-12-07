@@ -53,7 +53,7 @@ export class StremioSubtitleAddonClient {
 
   async findSubtitles({ type, id, languages }) {
     if (!["movie", "series"].includes(type)) throw new Error("Unsupported media type");
-    if (!/^tt\\d+(?::\\d+:\\d+)?$/.test(id)) throw new Error("Invalid IMDb media ID");
+    if (!/^tt\d+(?::\d+:\d+)?$/.test(id)) throw new Error("Invalid IMDb media ID");
     const pathId = encodeURIComponent(id).replace(/%3A/gi, ":");
     const url = new URL(`subtitles/${type}/${pathId}/*.json`, this.baseUrl);
     const response = await this.fetchImpl(url, { method: "GET", headers: { accept: "application/json" }, signal: AbortSignal.timeout(this.timeoutMs), redirect: "error" });
