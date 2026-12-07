@@ -1,4 +1,4 @@
-const TIME_RE = /^(\d{2}):(\d{2}):(\d{2}),(\d{3})$/;
+const TIME_RE = /^(\d{2}):(\d{2}):(\d{2})[,.](\d{3})$/;
 
 export function parseTimestamp(value) {
   const match = TIME_RE.exec(value.trim());
@@ -25,10 +25,12 @@ export function parseSrt(input) {
   const blocks = normalized.split(/\n\s*\n/);
   const cues = [];
   for (const block of blocks) {
+    if (/^\s*(?:WEBVTT|NOTE)(?:\s|$)/i.test(block)) continue;
     const lines = block.split("\n");
+    if (/^\s*header\s*$/i.test(lines[0])) continue;
     const timingIndex = lines.findIndex((line) => line.includes("-->"));
     if (timingIndex < 0) continue;
-    const timing = lines[timingIndex].match(/^\s*(\d{2}:\d{2}:\d{2},\d{3})\s+-->\s+(\d{2}:\d{2}:\d{2},\d{3})(?:\s+.*)?$/);
+    const timing = lines[timingIndex].match(/^\s*(\d{2}:\d{2}:\d{2}[,.]\d{3})\s+-->\s+(\d{2}:\d{2}:\d{2}[,.]\d{3})(?:\s+.*)?$/);
     if (!timing) throw new Error(`Invalid cue timing line: ${lines[timingIndex]}`);
     const start = parseTimestamp(timing[1]);
     const end = parseTimestamp(timing[2]);
