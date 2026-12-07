@@ -1,6 +1,7 @@
 import express from "express";
 import { pathToFileURL } from "node:url";
 import { createOpenSubtitlesV3Client } from "../providers/stremio-addon.js";
+import { createStremioCommunitySubtitlesClient } from "../providers/stremio-community.js";
 import { createAutosyncService } from "./autosync.js";
 
 const manifest = {
@@ -37,7 +38,32 @@ export function createRateLimitMiddleware({ windowMs = 60_000, maxRequests = 120
   };
 }
 
-export function createApp({ provider = createOpenSubtitlesV3Client(), publicUrl = process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || 7000}`, autosyncOptions = {}, rateLimitOptions = {} } = {}) {
+function createDefaultProvider() {
+  const openSubtitles = createOpenSubtitlesV3Client({
+    allowedDownloadHosts: ["opensubtitles.com", "opensubtitles.org", "subs5.strem.io", "stremio-community-subtitles.top"]
+  });
+  const community = createStremioCommunitySubtitlesClient();
+
+  return {
+    async findSubtitles(request) {
+      const results = await Promise.allSettled([
+        openSubtitles.findSubtitles(request),
+        community.findSubtitles(request)
+      ]);
+      const combined = [];
+      for (const result of results) {
+        if (result.status === "fulfilled") combined.push(...result.value);
+        else console.warn("[PROVIDER] Subtitle source failed:", result.reason?.message || result.reason);
+      }
+      return combined;
+    },
+    downloadSubtitle(url) {
+      return openSubtitles.downloadSubtitle(url);
+    }
+  };
+}
+
+export function createApp({ provider = createDefaultProvider(), publicUrl = process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || 7000}`, autosyncOptions = {}, rateLimitOptions = {} } = {}) {
   const app = express();
   const autosync = createAutosyncService({ provider, publicUrl, ...autosyncOptions });
   app.disable("x-powered-by");
@@ -61,20 +87,22 @@ export function createApp({ provider = createOpenSubtitlesV3Client(), publicUrl 
   }));
   app.get("/health", (_req, res) => res.json({ ok: true, service: "malay-autosync", version: manifest.version }));
   app.get("/manifest.json", (_req, res) => res.json(manifest));
-  // Stremio may append stream metadata (filename, videoSize, videoHash) after the IMDb ID.
-  // Accept both /subtitles/movie/tt123.json and /subtitles/movie/tt123/filename=...json.
+  // Stremio appends stream metadata to the subtitle request path.
   app.get(/^\/subtitles\/([^/]+)\/([^/]+)(?:\/.*)?\.json$/, async (req, res) => {
     const type = req.params[0];
     const id = req.params[1];
-    const filenameMatch = req.originalUrl.match(/(?:^|\/)filename=([^&]+)/);
-    let streamFilename = null;
-    if (filenameMatch) {
-      try { streamFilename = decodeURIComponent(filenameMatch[1]); }
-      catch { streamFilename = filenameMatch[1]; }
-    }
+    const readPathValue = (name) => {
+      const match = req.originalUrl.match(new RegExp("(?:^|/)" + name + "=([^&]+)"));
+      if (!match) return null;
+      try { return decodeURIComponent(match[1]); }
+      catch { return match[1]; }
+    };
+    const streamFilename = readPathValue("filename");
+    const videoHash = readPathValue("videoHash");
+    const videoSize = readPathValue("videoSize");
     if (!manifest.types.includes(type) || !/^tt\d+(?::\d+:\d+)?$/.test(id)) return res.status(400).json({ subtitles: [] });
     try {
-      return res.json({ subtitles: await autosync.findSubtitles({ type, id, streamFilename }) });
+      return res.json({ subtitles: await autosync.findSubtitles({ type, id, streamFilename, videoHash, videoSize }) });
     } catch (error) {
       console.error("Subtitle lookup failed:", error.message);
       return res.json({ subtitles: [] });
