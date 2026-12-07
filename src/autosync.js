@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { parseSrt, stringifySrt } from "../engine/srt.js";
 import { estimateTimingAlignment, applyTimingAlignment } from "../engine/timing-alignment.js";
+import { rankEnglishReleases } from "../engine/release-matching.js";
 const ENGLISH_CODES = new Set(["en", "eng"]);
 const MALAY_CODES = new Set(["ms", "may", "msa"]);
 const DEFAULT_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -28,11 +29,9 @@ export function createAutosyncService({ provider, publicUrl, cacheTtlMs = DEFAUL
   }
   async function buildSubtitles({ type, id }) {
     const entries = await provider.findSubtitles({ type, id });
-    const english = entries.find((item) => isLanguage(item, ENGLISH_CODES));
+    const englishEntries = entries.filter((item) => isLanguage(item, ENGLISH_CODES));
     const malay = entries.filter((item) => isLanguage(item, MALAY_CODES)).slice(0, 3);
-    if (!english || !malay.length) return [];
-    const referenceCues = parseSrt(await provider.downloadSubtitle(english.url));
-    if (!referenceCues.length) return [];
+    if (!englishEntries.length || !malay.length) return [];
     const output = [];
     for (const candidate of malay) {
       try {
@@ -42,10 +41,28 @@ export function createAutosyncService({ provider, publicUrl, cacheTtlMs = DEFAUL
         let outputSrt = originalSrt;
         let label = "Malay AutoSync • original timing";
         try {
-          const alignment = estimateTimingAlignment(referenceCues, candidateCues, alignmentOptions);
-          if (alignment.ok) {
-            outputSrt = stringifySrt(applyTimingAlignment(candidateCues, alignment));
-            label = `Malay AutoSync • synced ${Math.round(alignment.confidence * 100)}%`;
+          const rankedEnglish = rankEnglishReleases(candidate, englishEntries);
+          const alignments = [];
+          for (const englishEntry of rankedEnglish) {
+            try {
+              const referenceCues = parseSrt(await provider.downloadSubtitle(englishEntry.url));
+              if (!referenceCues.length) continue;
+              const alignment = estimateTimingAlignment(referenceCues, candidateCues, alignmentOptions);
+              if (alignment.ok) alignments.push({ alignment, release: englishEntry });
+            } catch (error) {
+              console.warn("Skipping unavailable English timing reference:", error.message);
+            }
+          }
+          alignments.sort((a, b) => {
+            const confidenceDifference = b.alignment.confidence - a.alignment.confidence;
+            if (Math.abs(confidenceDifference) > 0.0001) return confidenceDifference;
+            const ranked = rankEnglishReleases(candidate, [a.release, b.release]);
+            return ranked[0] === b.release ? 1 : -1;
+          });
+          const best = alignments[0]?.alignment;
+          if (best) {
+            outputSrt = stringifySrt(applyTimingAlignment(candidateCues, best));
+            label = `Malay AutoSync • synced ${Math.round(best.confidence * 100)}%`;
           }
         } catch { /* Preserve the original Malay SRT if alignment is uncertain. */ }
         output.push(store(outputSrt, label));
