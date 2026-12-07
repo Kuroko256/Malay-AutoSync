@@ -66,9 +66,15 @@ export function createApp({ provider = createOpenSubtitlesV3Client(), publicUrl 
   app.get(/^\/subtitles\/([^/]+)\/([^/]+)(?:\/.*)?\.json$/, async (req, res) => {
     const type = req.params[0];
     const id = req.params[1];
+    const filenameMatch = req.originalUrl.match(/(?:^|\/)filename=([^&]+)/);
+    let streamFilename = null;
+    if (filenameMatch) {
+      try { streamFilename = decodeURIComponent(filenameMatch[1]); }
+      catch { streamFilename = filenameMatch[1]; }
+    }
     if (!manifest.types.includes(type) || !/^tt\d+(?::\d+:\d+)?$/.test(id)) return res.status(400).json({ subtitles: [] });
     try {
-      return res.json({ subtitles: await autosync.findSubtitles({ type, id }) });
+      return res.json({ subtitles: await autosync.findSubtitles({ type, id, streamFilename }) });
     } catch (error) {
       console.error("Subtitle lookup failed:", error.message);
       return res.json({ subtitles: [] });
