@@ -14,7 +14,7 @@ const manifest = {
   catalogs: []
 };
 
-export function createRateLimitMiddleware({ windowMs = 60_000, maxRequests = 30, maxKeys = 10_000 } = {}) {
+export function createRateLimitMiddleware({ windowMs = 60_000, maxRequests = 120, maxKeys = 10_000 } = {}) {
   const buckets = new Map();
   return (req, res, next) => {
     const now = Date.now();
@@ -41,6 +41,7 @@ export function createApp({ provider = createOpenSubtitlesV3Client(), publicUrl 
   const app = express();
   const autosync = createAutosyncService({ provider, publicUrl, ...autosyncOptions });
   app.disable("x-powered-by");
+  app.set("trust proxy", 1);
   app.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
@@ -48,7 +49,7 @@ export function createApp({ provider = createOpenSubtitlesV3Client(), publicUrl 
     if (req.method === "OPTIONS") return res.sendStatus(204);
     next();
   });
-  app.use(createRateLimitMiddleware(rateLimitOptions));
+  app.use(createRateLimitMiddleware({\n    windowMs: Number(process.env.RATE_LIMIT_WINDOW_MS || 60_000),\n    maxRequests: Number(process.env.RATE_LIMIT_MAX_REQUESTS || 120),\n    ...rateLimitOptions\n  }));
   app.get("/health", (_req, res) => res.json({ ok: true, service: "malay-autosync", version: manifest.version }));
   app.get("/manifest.json", (_req, res) => res.json(manifest));
   app.get("/subtitles/:type/:id.json", async (req, res) => {
