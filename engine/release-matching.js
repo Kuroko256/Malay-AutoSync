@@ -22,13 +22,21 @@ function tokens(value) {
 }
 
 function formatOf(item) {
-  const value = [textOf(item), item?.releaseFormat].filter(Boolean).join(" ").toLowerCase();
-  if (/\b(bluray|blu ray|bdrip|brrip|bdremux)\b/.test(value)) return "bluray";
-  if (/\b(web.?dl|web.?rip|webrip)\b/.test(value)) return "web";
-  if (/\b(hdrip|hd.?rip)\b/.test(value)) return "hdrip";
-  if (/\b(hdtv)\b/.test(value)) return "hdtv";
-  if (/\b(hdts|hdtc|telesync|telecine|\bcam\b)\b/.test(value)) return "cam";
-  if (/\b(dvdrip|dvd)\b/.test(value)) return "dvd";
+  const value = [textOf(item), item?.releaseFormat]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+
+  // Normalize separators so Blu-ray, Blu Ray, BluRay and BD-Remux
+  // are classified consistently.
+  const normalized = value.replace(/[._-]+/g, " ");
+
+  if (/\b(blu\s*ray|bd\s*remux|bdrip|brrip)\b/.test(normalized)) return "bluray";
+  if (/\b(web(?:\s*(?:dl|rip))?|webrip)\b/.test(normalized)) return "web";
+  if (/\b(hd\s*rip|hdrip)\b/.test(normalized)) return "hdrip";
+  if (/\b(hdtv)\b/.test(normalized)) return "hdtv";
+  if (/\b(hdts|hdtc|telesync|telecine|cam)\b/.test(normalized)) return "cam";
+  if (/\b(dvdrip|dvd)\b/.test(normalized)) return "dvd";
   return null;
 }
 
