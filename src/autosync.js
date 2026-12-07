@@ -41,7 +41,7 @@ export function createAutosyncService({ provider, publicUrl, cacheTtlMs = DEFAUL
         let outputSrt = originalSrt;
         let label = "Malay AutoSync • original timing";
         try {
-          const rankedEnglish = rankEnglishReleases(candidate, englishEntries);
+          const rankedEnglish = rankEnglishReleases(candidate, englishEntries).slice(0, 3);
           const alignments = [];
           for (const englishEntry of rankedEnglish) {
             try {
