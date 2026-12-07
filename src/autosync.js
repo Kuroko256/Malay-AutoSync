@@ -28,7 +28,7 @@ export function createAutosyncService({ provider, publicUrl, cacheTtlMs = DEFAUL
     cache.set(token, { srt, label, expiresAt: now + cacheTtlMs });
     return { id: token, url: `${baseUrl}/generated/${token}.srt`, lang: "may", label };
   }
-  async function buildSubtitles({ type, id }) {
+  async function buildSubtitles({ type, id, streamFilename }) {
     const entries = await provider.findSubtitles({ type, id });
     const englishEntries = entries.filter((item) => isLanguage(item, ENGLISH_CODES));
     const malay = entries.filter((item) => isLanguage(item, MALAY_CODES)).slice(0, 3);
@@ -42,7 +42,8 @@ export function createAutosyncService({ provider, publicUrl, cacheTtlMs = DEFAUL
         let outputSrt = originalSrt;
         let label = "Malay AutoSync • original timing";
         try {
-          const rankedEnglish = rankEnglishReleases(candidate, englishEntries).slice(0, 3);
+          const englishMatchTarget = streamFilename ? { filename: streamFilename } : candidate;
+          const rankedEnglish = rankEnglishReleases(englishMatchTarget, englishEntries).slice(0, 5);
           const alignments = [];
           for (const englishEntry of rankedEnglish) {
             try {
@@ -66,6 +67,7 @@ export function createAutosyncService({ provider, publicUrl, cacheTtlMs = DEFAUL
             console.info("[ALIGN]", JSON.stringify({
               imdbId: id,
               malayRelease: releaseName(candidate),
+              streamFilename: streamFilename || null,
               englishRelease: releaseName(bestResult.release),
               offsetMs: best.offsetMs,
               driftPercent: best.driftPercent,
