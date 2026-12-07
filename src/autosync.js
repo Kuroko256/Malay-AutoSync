@@ -24,7 +24,7 @@ export function createAutosyncService({ provider, publicUrl, cacheTtlMs = DEFAUL
     while (cache.size >= maxCacheItems) cache.delete(cache.keys().next().value);
     const token = randomUUID();
     cache.set(token, { srt, label, expiresAt: now + cacheTtlMs });
-    return { id: token, url: `${baseUrl}/generated/${token}.srt`, lang: "may", label };
+    return { id: token, url: `${baseUrl}/generated/${token}.srt`, lang: "msa", label };
   }
   async function buildSubtitles({ type, id }) {
     const entries = await provider.findSubtitles({ type, id });
