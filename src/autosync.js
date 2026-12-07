@@ -35,19 +35,23 @@ export function createAutosyncService({ provider, publicUrl, cacheTtlMs = DEFAUL
     if (!referenceCues.length) return [];
     const output = [];
     for (const candidate of malay) {
-      const originalSrt = await provider.downloadSubtitle(candidate.url);
-      const candidateCues = parseSrt(originalSrt);
-      if (!candidateCues.length) continue;
-      let outputSrt = originalSrt;
-      let label = "Malay AutoSync • original timing";
       try {
-        const alignment = estimateTimingAlignment(referenceCues, candidateCues, alignmentOptions);
-        if (alignment.ok) {
-          outputSrt = stringifySrt(applyTimingAlignment(candidateCues, alignment));
-          label = `Malay AutoSync • synced ${Math.round(alignment.confidence * 100)}%`;
-        }
-      } catch { /* Preserve the original Malay SRT if alignment is uncertain. */ }
-      output.push(store(outputSrt, label));
+        const originalSrt = await provider.downloadSubtitle(candidate.url);
+        const candidateCues = parseSrt(originalSrt);
+        if (!candidateCues.length) continue;
+        let outputSrt = originalSrt;
+        let label = "Malay AutoSync • original timing";
+        try {
+          const alignment = estimateTimingAlignment(referenceCues, candidateCues, alignmentOptions);
+          if (alignment.ok) {
+            outputSrt = stringifySrt(applyTimingAlignment(candidateCues, alignment));
+            label = `Malay AutoSync • synced ${Math.round(alignment.confidence * 100)}%`;
+          }
+        } catch { /* Preserve the original Malay SRT if alignment is uncertain. */ }
+        output.push(store(outputSrt, label));
+      } catch (error) {
+        console.warn("Skipping unavailable Malay subtitle candidate:", error.message);
+      }
     }
     return output;
   }
