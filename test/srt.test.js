@@ -22,3 +22,12 @@ test("rejects invalid timestamp ranges", () => {
 test("empty subtitle returns no cues", () => {
   assert.deepEqual(parseSrt(""), []);
 });
+
+test("parses WebVTT cues with dot milliseconds and skips header and NOTE blocks", () => {
+  const source = "WEBVTT\n\nheader\n00:00:01.000 --> 00:00:06.000\nmetadata\n\nNOTE 1\nNOTE 00:00:01.376 --> 00:00:04.043\nNOTE Sarikata oleh uploader\n\n2\n00:00:08.717 --> 00:00:12.277\n<i>Dialog Melayu</i>";
+  const cues = parseSrt(source);
+  assert.equal(cues.length, 1);
+  assert.equal(cues[0].start, 8717);
+  assert.equal(cues[0].end, 12277);
+  assert.equal(cues[0].text, "<i>Dialog Melayu</i>");
+});
