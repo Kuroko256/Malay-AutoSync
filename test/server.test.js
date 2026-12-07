@@ -38,15 +38,12 @@ test("rejects invalid subtitle IDs and returns empty list for valid missing medi
 test("accepts Stremio subtitle URLs with appended stream metadata", async () => {
   const calls = [];
   const provider = {
-    async findSubtitles() { return []; },
+    async findSubtitles({ type, id }) { calls.push({ type, id }); return []; },
     async downloadSubtitle() { return ""; }
   };
   const app = createApp({
     provider,
     publicUrl: "https://autosync.example",
-    autosyncOptions: {
-      async findSubtitles({ type, id }) { calls.push({ type, id }); return []; }
-    },
     rateLimitOptions: { maxRequests: 20 }
   });
   await withServer(app, async (base) => {
