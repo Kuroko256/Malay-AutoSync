@@ -15,43 +15,46 @@ The timing approach is heuristic. Different edits, missing lines and different s
 
 ## Stremio integration
 
-The add-on exposes a manifest, a subtitle endpoint and generated SRT URLs. Set `PUBLIC_URL` to the externally reachable HTTPS base URL when deploying.
+The add-on exposes a manifest, subtitle endpoint and generated SRT URLs. Set `PUBLIC_URL` to the externally reachable HTTPS base URL. It does not depend on AIOStreams, Torrentio, Comet, MediaFusion or TorBox. Stremio's subtitle request does not expose the selected video stream URL or embedded subtitle tracks, so the service relies on external subtitle providers.
 
-A normal Stremio subtitle request does not provide the selected video stream URL or embedded subtitle tracks. Malay AutoSync uses external subtitle sources and does not depend on AIOStreams, Torrentio, Comet, MediaFusion or TorBox.
+## Included protections
 
-## Status
+- Per-IP request limit (30 requests per minute by default).
+- Bounded in-memory generated-SRT cache (6 hours, 5,000 entries by default).
+- Concurrent duplicate lookup coalescing within one process.
+- HTTPS-only provider/download URLs with a download-host allowlist.
+- Provider timeout, redirect rejection and streaming response-size limit (10 MiB by default).
+- Docker image runs as non-root with a read-only filesystem, dropped Linux capabilities and memory/CPU limits.
 
-- Stremio manifest, subtitle endpoint and generated-SRT route are implemented.
-- OpenSubtitles v3 client uses the wildcard extra-arguments route shape.
-- English and Malay candidates are selected from provider results.
-- Timing alignment runs on downloaded SRT files.
-- Uncertain matches preserve the original Malay SRT.
-- Generated files use a bounded in-memory cache (6 hours, 5,000 entries by default).
+Rate limiting and cache are process-local. Multiple replicas require a shared cache and distributed rate limiter.
 
-**Not production-ready:** live provider availability, actual download URL host variations, provider terms/rate limits and real subtitle pairs still need validation. The in-memory cache is lost on restart and is not shared between server instances.
-
-## Development
+## Local development
 
 Node.js 20+.
 
 ```sh
 npm install
+cp .env.example .env
 npm test
 npm run dev
 ```
 
-Set `PUBLIC_URL` to the public HTTPS base URL before deployment.
+## Docker deployment
 
-## Roadmap
+Set the public HTTPS URL, then:
 
-- [x] Stremio manifest and subtitle endpoint
-- [x] SRT parsing and formatting
-- [x] Timing-only alignment engine
-- [x] OpenSubtitles v3 client and language filtering
-- [x] Generated SRT hosting and bounded cache
-- [x] Conservative fallback to original Malay timing
-- [ ] Validate live provider responses, download hosts and provider terms/rate limits
-- [ ] Validate with real English/Malay SRT pairs
-- [ ] Add an additional Malay subtitle provider if needed
-- [ ] Persistent cache, queue and rate limits for larger deployments
-- [ ] Docker deployment guide and load testing
+```sh
+export PUBLIC_URL=https://subtitle.example.com
+docker compose up -d --build
+```
+
+The container listens on 7000 and binds to localhost on the host. Put it behind an HTTPS reverse proxy (for example, Caddy) and proxy to `127.0.0.1:7000`. Configure the reverse proxy's request-size and connection limits too. Do not expose port 7000 directly to the public internet.
+
+Stremio add-on manifest:
+`https://subtitle.example.com/manifest.json`
+
+## Status
+
+Automated unit tests cover SRT parsing, timing alignment, provider validation and generated subtitle behavior. A green CI run does not prove live OpenSubtitles availability or accuracy on real subtitle pairs.
+
+**Not yet production-ready for a 500-client public launch.** Before that, validate live provider responses and download hosts, obtain real-world alignment test pairs, check provider terms/rate limits, add shared persistent caching/queueing, and run load tests. The current cache and request limiter reset on restart and are not shared between replicas.
