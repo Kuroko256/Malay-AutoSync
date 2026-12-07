@@ -57,3 +57,18 @@ test("skips a broken Malay candidate and still returns the next valid candidate"
   assert.equal(result.length, 1);
   assert.match(result[0].url, /generated/);
 });
+
+test("returns original Malay timing when no English reference is available", async () => {
+  const srt = makeSrt(7000, "Dialog komuniti");
+  const provider = {
+    async findSubtitles() {
+      return [{ id: "community-ms", lang: "may", url: "https://stremio-community-subtitles.top/shared/download/community.vtt", source: "stremio-community-subtitles" }];
+    },
+    async downloadSubtitle() { return srt; }
+  };
+  const service = createAutosyncService({ provider, publicUrl: "https://autosync.example.com" });
+  const result = await service.findSubtitles({ type: "movie", id: "tt7035004" });
+  assert.equal(result.length, 1);
+  assert.match(result[0].label, /original timing/);
+  assert.equal(parseSrt(service.getGenerated(result[0].id).srt).length, 30);
+});
