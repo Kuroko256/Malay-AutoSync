@@ -57,11 +57,18 @@ export class StremioSubtitleAddonClient {
       throw new Error("Subtitle provider returned invalid JSON");
     }
     if (!Array.isArray(payload.subtitles)) return [];
-    return payload.subtitles.filter((item) =>
-      item && typeof item.id === "string" &&
-      typeof item.url === "string" &&
-      typeof item.lang === "string"
-    );
+    return payload.subtitles.filter((item) => {
+      if (!item || typeof item.id !== "string" ||
+          typeof item.url !== "string" || typeof item.lang !== "string") return false;
+      try {
+        const subtitleUrl = new URL(item.url);
+        return subtitleUrl.protocol === "https:" &&
+          !subtitleUrl.username && !subtitleUrl.password &&
+          isAllowedHost(subtitleUrl.hostname, this.allowedDownloadHosts);
+      } catch {
+        return false;
+      }
+    });
   }
 
   async downloadSubtitle(subtitleUrl) {
