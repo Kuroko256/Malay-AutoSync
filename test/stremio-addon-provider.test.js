@@ -75,3 +75,22 @@ test("rejects non-HTTPS provider base URLs", () => {
     /must use HTTPS/
   );
 });
+
+test("filters English and Malay subtitle language aliases", async () => {
+  const entries = [
+    { id: "en-1", url: "https://dl.opensubtitles.com/en.srt", lang: "eng" },
+    { id: "ms-1", url: "https://dl.opensubtitles.com/ms.srt", lang: "may" },
+    { id: "id-1", url: "https://dl.opensubtitles.com/id.srt", lang: "ind" }
+  ];
+  const client = createOpenSubtitlesV3Client({
+    fetchImpl: mockFetch({ body: JSON.stringify({ subtitles: entries }) })
+  });
+  assert.deepEqual(
+    await client.findSubtitles({ type: "movie", id: "tt0133093", languages: ["English"] }),
+    [entries[0]]
+  );
+  assert.deepEqual(
+    await client.findSubtitles({ type: "movie", id: "tt0133093", languages: ["ms"] }),
+    [entries[1]]
+  );
+});
