@@ -92,7 +92,7 @@ export function createApp({ provider = createDefaultProvider(), publicUrl = proc
     const type = req.params[0];
     const id = req.params[1];
     const readPathValue = (name) => {
-      const match = req.originalUrl.match(new RegExp("(?:^|/)" + name + "=([^&]+)"));
+      const match = req.originalUrl.match(new RegExp("(?:^|[/?&])" + name + "=([^&]+)"));
       if (!match) return null;
       try { return decodeURIComponent(match[1]); }
       catch { return match[1]; }
