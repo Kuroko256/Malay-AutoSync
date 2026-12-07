@@ -1,0 +1,62 @@
+import { randomUUID } from "node:crypto";
+import { parseSrt, stringifySrt } from "../engine/srt.js";
+import { estimateTimingAlignment, applyTimingAlignment } from "../engine/timing-alignment.js";
+const ENGLISH_CODES = new Set(["en", "eng"]);
+const MALAY_CODES = new Set(["ms", "may", "msa"]);
+const DEFAULT_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const DEFAULT_MAX_CACHE_ITEMS = 5000;
+const isLanguage = (item, codes) => codes.has(String(item?.lang ?? "").toLowerCase());
+export function createAutosyncService({ provider, publicUrl, cacheTtlMs = DEFAULT_CACHE_TTL_MS, maxCacheItems = DEFAULT_MAX_CACHE_ITEMS, alignmentOptions = {} }) {
+  if (!provider || typeof provider.findSubtitles !== "function" || typeof provider.downloadSubtitle !== "function") throw new Error("A subtitle provider with findSubtitles and downloadSubtitle is required");
+  if (!publicUrl) throw new Error("PUBLIC_URL is required to publish generated subtitles");
+  const baseUrl = publicUrl.replace(/\/+$/, "");
+  const cache = new Map();
+  const inFlight = new Map();
+  function getCached(token) {
+    const entry = cache.get(token);
+    if (!entry) return null;
+    if (entry.expiresAt <= Date.now()) { cache.delete(token); return null; }
+    return entry;
+  }
+  function store(srt, label) {
+    const now = Date.now();
+    for (const [key, value] of cache) if (value.expiresAt <= now) cache.delete(key);
+    while (cache.size >= maxCacheItems) cache.delete(cache.keys().next().value);
+    const token = randomUUID();
+    cache.set(token, { srt, label, expiresAt: now + cacheTtlMs });
+    return { id: token, url: `${baseUrl}/generated/${token}.srt`, lang: "may", label };
+  }
+  async function buildSubtitles({ type, id }) {
+    const entries = await provider.findSubtitles({ type, id });
+    const english = entries.find((item) => isLanguage(item, ENGLISH_CODES));
+    const malay = entries.filter((item) => isLanguage(item, MALAY_CODES)).slice(0, 3);
+    if (!english || !malay.length) return [];
+    const referenceCues = parseSrt(await provider.downloadSubtitle(english.url));
+    if (!referenceCues.length) return [];
+    const output = [];
+    for (const candidate of malay) {
+      const originalSrt = await provider.downloadSubtitle(candidate.url);
+      const candidateCues = parseSrt(originalSrt);
+      if (!candidateCues.length) continue;
+      let outputSrt = originalSrt;
+      let label = "Malay AutoSync • original timing";
+      try {
+        const alignment = estimateTimingAlignment(referenceCues, candidateCues, alignmentOptions);
+        if (alignment.ok) {
+          outputSrt = stringifySrt(applyTimingAlignment(candidateCues, alignment));
+          label = `Malay AutoSync • synced ${Math.round(alignment.confidence * 100)}%`;
+        }
+      } catch { /* Preserve the original Malay SRT if alignment is uncertain. */ }
+      output.push(store(outputSrt, label));
+    }
+    return output;
+  }
+  async function findSubtitles(request) {
+    const key = `${request.type}:${request.id}`;
+    if (inFlight.has(key)) return inFlight.get(key);
+    const task = buildSubtitles(request).finally(() => inFlight.delete(key));
+    inFlight.set(key, task);
+    return task;
+  }
+  return { findSubtitles, getGenerated: getCached, get cacheSize() { return cache.size; } };
+}
