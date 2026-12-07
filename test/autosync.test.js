@@ -36,3 +36,24 @@ test("deduplicates concurrent lookups and expires generated files", async () => 
   assert.equal(calls,1);
   assert.equal(service.getGenerated(a[0].id),null);
 });
+
+test("skips a broken Malay candidate and still returns the next valid candidate", async () => {
+  const srt = makeSrt();
+  const provider = {
+    async findSubtitles() {
+      return [
+        { id: "en", lang: "eng", url: "https://dl.opensubtitles.com/en.srt" },
+        { id: "ms-broken", lang: "may", url: "https://dl.opensubtitles.com/broken.srt" },
+        { id: "ms-valid", lang: "may", url: "https://dl.opensubtitles.com/valid.srt" }
+      ];
+    },
+    async downloadSubtitle(url) {
+      if (url.endsWith("broken.srt")) throw new Error("provider download failed");
+      return srt;
+    }
+  };
+  const service = createAutosyncService({ provider, publicUrl: "https://autosync.example.com" });
+  const result = await service.findSubtitles({ type: "movie", id: "tt0133093" });
+  assert.equal(result.length, 1);
+  assert.match(result[0].url, /generated/);
+});
