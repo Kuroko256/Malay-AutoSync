@@ -61,8 +61,10 @@ export function createApp({ provider = createOpenSubtitlesV3Client(), publicUrl 
   }));
   app.get("/health", (_req, res) => res.json({ ok: true, service: "malay-autosync", version: manifest.version }));
   app.get("/manifest.json", (_req, res) => res.json(manifest));
-  app.get("/subtitles/:type/:id.json", async (req, res) => {
-    const { type, id } = req.params;
+  // Stremio may append stream metadata (filename, videoSize, videoHash) after the IMDb ID.
+  // Accept both /subtitles/movie/tt123.json and /subtitles/movie/tt123/filename=...json.
+  app.get(/^\\/subtitles\\/(movie|series)\\/(tt\\d+(?::\\d+:\\d+)?)(?:\\/.*)?\\.json$/, async (req, res) => {
+    const [type, id] = req.params;
     if (!manifest.types.includes(type) || !/^tt\d+(?::\d+:\d+)?$/.test(id)) return res.status(400).json({ subtitles: [] });
     try {
       return res.json({ subtitles: await autosync.findSubtitles({ type, id }) });
