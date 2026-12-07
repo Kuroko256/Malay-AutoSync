@@ -1,6 +1,6 @@
 const SCS_BASE_URL = "https://stremio-community-subtitles.top/";
 const DEFAULT_SHARED_TOKEN = "yNejf3661w9R1Agdh7ARxE8MzhSVpL2TzMn5jueHFzw";
-const DEFAULT_TIMEOUT_MS = 25_000;
+const DEFAULT_TIMEOUT_MS = 15_000;
 const MAX_RESPONSE_BYTES = 10 * 1024 * 1024;
 
 function readLanguage(lang) {
