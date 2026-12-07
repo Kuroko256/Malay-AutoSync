@@ -44,7 +44,7 @@ Open `http://localhost:7000/manifest.json`.
 
 - [x] Initial Stremio add-on skeleton
 - [x] SRT parsing and timestamp utilities
-- [x] Initial cue matching and offset/drift estimation
+- [x] Initial offset/drift correction utility
 - [x] Cross-language timing-pattern alignment prototype
 - [x] GitHub Actions test workflow
 - [ ] Validate alignment against real English/Malay SRT pairs
