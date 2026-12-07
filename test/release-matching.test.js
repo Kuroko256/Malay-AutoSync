@@ -38,10 +38,19 @@ test("recognizes Blu-ray Remux video and prefers Blu-ray English over WEB", () =
 });
 
 test("recognizes WEB.VIU and WEB-DL as the same WEB format family", () => {
-  const video = { filename: "Harbin.2024.1080p.Korean.WEB-DL.HEVC.x265.mkv" };
+  const video = { filename: "Harbin.2024.1080p.Korean.WEB-DL.VIU.HEVC.x265.mkv" };
   const english = [
     { subtitleFileName: "Harbin.2024.1080p.BluRay.English.srt" },
     { subtitleFileName: "Harbin.2024.WEB.VIU.srt" }
   ];
   assert.equal(rankEnglishReleases(video, english)[0], english[1]);
+});
+
+
+test("does not use a platform-specific WEB subtitle for an unspecified WEB source", () => {
+  const video = { filename: "Harbin.2024.1080p.Korean.WEB-DL.HEVC.x265-BONE.mkv" };
+  const english = [
+    { subtitleFileName: "Harbin.2024.WEB.VIU.srt" }
+  ];
+  assert.deepEqual(rankEnglishReleases(video, english), []);
 });
