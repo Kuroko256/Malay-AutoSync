@@ -19,7 +19,7 @@ test("generates a hosted Malay SRT and applies timing correction when confidence
   const service=createAutosyncService({provider,publicUrl:"https://autosync.example.com",alignmentOptions:{maxOffsetMs:15000,offsetStepMs:250,minCorrelation:0.5,minScoreMargin:0}});
   const result=await service.findSubtitles({type:"movie",id:"tt0133093"});
   assert.equal(result.length,1);
-  assert.equal(result[0].lang,"may");
+  assert.equal(result[0].lang,"msa");
   assert.match(result[0].url,/^https:\/\/autosync\.example\.com\/generated\//);
   const generated=service.getGenerated(result[0].id);
   assert.ok(generated);
