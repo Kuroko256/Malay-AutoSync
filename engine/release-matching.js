@@ -55,8 +55,24 @@ export function scoreReleaseMatch(malay, english) {
   return Math.max(0, Math.min(1, titleScore + formatScore));
 }
 
+const PLATFORM_TAGS = ["viu", "netflix", "nf", "amzn", "amazon", "dsnp", "disneyplus", "iqiyi", "viki", "wetv", "tving", "wavve", "hulu", "hbo", "atvp"];
+
+function platformTag(item) {
+  const value = textOf(item).toLowerCase().replace(/[._-]+/g, " ");
+  return PLATFORM_TAGS.find((tag) => new RegExp(`\\\\b${tag}\\\\b`).test(value)) ?? null;
+}
+
 export function rankEnglishReleases(malay, englishEntries) {
-  return [...englishEntries].sort((a, b) =>
+  const targetPlatform = platformTag(malay);
+  const targetFormat = formatOf(malay);
+  const compatible = englishEntries.filter((entry) => {
+    const entryPlatform = platformTag(entry);
+    // A platform-labelled WEB subtitle (e.g. WEB.VIU) is not a safe
+    // timing reference for a different/unspecified WEB source.
+    if (targetFormat === "web" && entryPlatform && entryPlatform !== targetPlatform) return false;
+    return true;
+  });
+  return compatible.sort((a, b) =>
     scoreReleaseMatch(malay, b) - scoreReleaseMatch(malay, a)
   );
 }
